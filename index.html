@@ -320,8 +320,8 @@ function pct(s){ const v = num(s); return v === null ? null : v / 100; }  // "20
 
 /* ---------- row lookup by first-cell label (case/space-insensitive) ---------- */
 function makeSheet(rows){
-  // tolerate the model sheet's "ARRR" typo (ARR mis-keyed with extra R's) so ARR rows still match
-  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/ar{3,}/g, 'arr');
+  // ARRR is the model's metric name; collapse any run of r's after "a" so ARR/ARRR label spellings both match
+  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/ar{2,}/g, 'arr');
   return {
     rows,
     // find the first row whose col-0 label matches
@@ -387,12 +387,12 @@ function buildData(ck, ca, tc){
   const data = {
     meta: { currency:'USD', year:2026, latestClosedIdx: li, asOf: (ck.cell('Latest Month') || '').trim() || months[li] + ' 2026', live:true },
     months,
-    targetARR: ck.fy('Target ARR ($)'),
-    latestARR: ck.fy('Latest Month ARR'),
-    yeARR: ck.fy('Projected Year End ARR ($)'),
+    targetARR: ck.fy('Target ARRR ($)'),
+    latestARR: ck.fy('Latest Month ARRR'),
+    yeARR: ck.fy('Projected Year End ARRR ($)'),
     // revenue
     actualRevenue,
-    arrPath: ck.months('ARR ($)'),
+    arrPath: ck.months('ARRR ($)'),
     monthlyRevPlan: ck.months('Monthly Revenue ($)'),
     cumRevenue: ck.months('Cumulative Revenue ($)'),
     adjustments: ck.months('Monthly revenue adjustment ($)'),
@@ -455,7 +455,7 @@ function buildData(ck, ca, tc){
       gm: ca.fy('GP margin (%)', pct) || ca.byLabelCol1('Gross Margin (Blended)', pct),
       influPerClient: ca.fy('Influencers per client equivalent'),
       adsPerInflu: ca.fy('Ads per influencer'),
-      targetARR: ck.fy('Target ARR ($)')
+      targetARR: ck.fy('Target ARRR ($)')
     },
     // ----- Top Clients tab -----
     topClients: parseTopClients(tc)
@@ -466,7 +466,7 @@ function buildData(ck, ca, tc){
 }
 
 /* The published CSV carries seasonality only as displayed (e.g. 7.6% for 0.0763). That
-   rounding alone moves a re-computed year-end ARR by ~$10K. So we pick the most precise
+   rounding alone moves a re-computed year-end ARRR by ~$10K. So we pick the most precise
    source available, in this order:
    1. the CSV itself, when its cells are formatted to 2+ decimals (then it is exact);
    2. back-solved from the sheet's own "New client revenue" row, which is a linear function
@@ -960,10 +960,10 @@ function buildPages(){
     <div class="page-head"><h1>Overview</h1>
     <div class="page-sub" id="cockpit-sub">Moontech platform revenue, annualised run-rate and the path to the year-end target — live from the model sheet.</div></div>
     <div class="grid">
-      <div class="card kpi span-3"><div class="kpi-label">ARR — Latest month <span class="tag" id="tag-latest">run-rate</span></div>
+      <div class="card kpi span-3"><div class="kpi-label">ARRR — Latest month <span class="tag" id="tag-latest">run-rate</span></div>
         <div class="kpi-value num" id="k-latest-arr"></div><div class="kpi-note" id="k-latest-note"></div>
         <div class="kpi-spark"><canvas id="spark-arr"></canvas></div></div>
-      <div class="card kpi span-3"><div class="kpi-label">Projected year-end ARR</div>
+      <div class="card kpi span-3"><div class="kpi-label">Projected year-end ARRR</div>
         <div class="kpi-value num" id="k-ye-arr"></div><div class="kpi-note" id="k-ye-note"></div>
         <div class="kpi-spark"><canvas id="spark-ye"></canvas></div></div>
       <div class="card kpi kpi-plain span-3"><div class="kpi-label">Revenue YTD <span class="tag" id="tag-ytd">actual</span></div>
@@ -972,7 +972,7 @@ function buildPages(){
       <div class="card kpi kpi-plain span-3"><div class="kpi-label">New clients YTD <span class="tag">signed</span></div>
         <div class="kpi-value num" id="k-newc"></div><div class="kpi-note" id="k-newc-note"></div>
         <div class="kpi-spark"><canvas id="spark-newc"></canvas></div></div>
-      <div class="card span-12"><h2>ARR path to year-end</h2>
+      <div class="card span-12"><h2>ARRR path to year-end</h2>
         <div class="card-sub">Annualised run-rate from the model sheet: 3-month rolling average of de-seasonalised monthly revenue. Solid dark = actuals · accent = sheet projection · dotted = target.</div>
         <div class="chart-box" style="height:300px"><canvas id="ch-arr"></canvas></div></div>
       <div class="card span-12"><h2>Monthly platform revenue <span class="tag">operational, all clients</span></h2>
@@ -1097,11 +1097,11 @@ function buildPages(){
         <div class="lever"><label>Annual churn <span class="hint">%</span></label><input type="number" step="1" id="lv-churn"></div>
         <div class="lever"><label>Merchant CAC <span class="hint">$ per new client</span></label><input type="number" step="100" id="lv-cac"></div>
         <div class="lever"><label>Gross margin <span class="hint">%</span></label><input type="number" step="1" id="lv-gm"></div>
-        <div class="lever"><label>Target ARR <span class="hint">$</span></label><input type="number" step="100000" id="lv-targetARR"></div>
+        <div class="lever"><label>Target ARRR <span class="hint">$</span></label><input type="number" step="100000" id="lv-targetARR"></div>
         <button class="apply-btn" id="btn-reset">Reset to sheet assumptions</button>
       </div>
       <div class="card span-4"><h2>Outcome</h2><div id="planner-outputs"></div></div>
-      <div class="card span-12"><h2>ARR path — this scenario</h2>
+      <div class="card span-12"><h2>ARRR path — this scenario</h2>
         <div class="card-sub">One shared history; the projection branches from the latest closed month. Dashed grey = if signings stop now. Dotted = target.</div>
         <div class="chart-box" style="height:300px"><canvas id="ch-plan-arr"></canvas></div></div>
       <div class="card span-12"><h2>Preset scenarios</h2>
@@ -1223,9 +1223,9 @@ function renderModel(){
   sparkline('spark-newc', D.actualNewClients, ncDelta>=0?C.good:C.bad);
 
   mkChart('ch-arr', { type:'line', data:{ labels:M, datasets:[
-    { label:'Actual ARR', data: D.arrPath.map((v,m)=> m<=li ? v : null), borderColor:C.dark, backgroundColor:C.dark, borderWidth:2.4, pointRadius:2.5, tension:.3 },
+    { label:'Actual ARRR', data: D.arrPath.map((v,m)=> m<=li ? v : null), borderColor:C.dark, backgroundColor:C.dark, borderWidth:2.4, pointRadius:2.5, tension:.3 },
     { label:'Projected (sheet)', data: D.arrPath.map((v,m)=> m>=li ? v : null), borderColor:C.accent, backgroundColor:C.accent, borderWidth:2.4, pointRadius:2.5, tension:.3 },
-    { label:'Target ARR', data: M.map(()=>D.targetARR), borderColor:C.warn, borderWidth:1.2, pointRadius:0, borderDash:[2,3] }
+    { label:'Target ARRR', data: M.map(()=>D.targetARR), borderColor:C.warn, borderWidth:1.2, pointRadius:0, borderDash:[2,3] }
   ]}, options:{ ...lineOpts(), scales:{ x:xScale, y: yMoney({ beginAtZero:false, min: floorMillion(D.arrPath) }) } }});
 
   mkChart('ch-rev', { type:'bar', data:{ labels:M, datasets:[
@@ -1234,7 +1234,7 @@ function renderModel(){
     { label:'Full-year plan', data: D.totalPlanRev, type:'line', borderColor:C.accent, borderWidth:1.6, pointRadius:0, tension:.3, order:1 }
   ]}, options:{ ...lineOpts(), scales:{ x:xScale, y:yMoney() } }});
 
-  let ct = '<table><tr><th class="txt">Month</th><th>Actual</th><th>Plan</th><th>Variance</th><th>ARR</th><th>Cumulative revenue</th></tr>';
+  let ct = '<table><tr><th class="txt">Month</th><th>Actual</th><th>Plan</th><th>Variance</th><th>ARRR</th><th>Cumulative revenue</th></tr>';
   for (let m=0; m<12; m++){
     const closed = m <= li;
     ct += '<tr><td class="txt">' + M[m] + (closed?'':' <span class="tag">proj</span>') + '</td>' +
@@ -1249,7 +1249,7 @@ function renderModel(){
   document.getElementById('tbl-cockpit').innerHTML = ct;
 
   /* ---------- TARGETS ---------- */
-  document.getElementById('sub-custeq').textContent = 'One customer-equivalent = ' + fK(D.defaults.arpa) + ' of annual revenue. Full-year target: ' + fNum(D.custEqFY) + ' equivalents for ' + fK(D.targetARR) + ' ARR.';
+  document.getElementById('sub-custeq').textContent = 'One customer-equivalent = ' + fK(D.defaults.arpa) + ' of annual revenue. Full-year target: ' + fNum(D.custEqFY) + ' equivalents for ' + fK(D.targetARR) + ' ARRR.';
   mkChart('ch-custeq', { type:'bar', data:{ labels:M, datasets:[
     { label:'Actual', data: padA(D.custEqActual), backgroundColor:C.dark, borderRadius:4, barPercentage:.6 },
     { label:'Target', data: D.custEqTarget, type:'line', borderColor:C.accent, borderWidth:1.8, pointRadius:2, tension:.25 }
@@ -1416,10 +1416,10 @@ function renderModel(){
 
   /* ---------- LEVERS (read-only) ---------- */
   const L = D.defaults;
-  document.getElementById('levers-heading').innerHTML = 'The sheet assumes <span class="v">' + fPct(L.growth) + '</span> existing-book growth, <span class="v">' + fNum(L.newClients) + '</span> new clients at <span class="v">' + fK(L.arpa) + '</span> ARPA with <span class="v">' + fPct(L.dropout) + '</span> early dropout → year-end ARR <span class="v num">' + fMshort(D.yeARR) + '</span> against a <span class="v num">' + fK(D.targetARR) + '</span> target.';
+  document.getElementById('levers-heading').innerHTML = 'The sheet assumes <span class="v">' + fPct(L.growth) + '</span> existing-book growth, <span class="v">' + fNum(L.newClients) + '</span> new clients at <span class="v">' + fK(L.arpa) + '</span> ARPA with <span class="v">' + fPct(L.dropout) + '</span> early dropout → year-end ARRR <span class="v num">' + fMshort(D.yeARR) + '</span> against a <span class="v num">' + fK(D.targetARR) + '</span> target.';
   const lock = (l, v) => '<div class="locked"><span>'+l+'</span><b class="num">'+v+'</b></div>';
   document.getElementById('lk-growth').innerHTML = lock('Existing-client growth vs 2025', fPct(L.growth)) + lock('New clients signed this year', fNum(L.newClients)) + lock('ARPA — new clients', fmtMoney(L.arpa)) + lock('3-month dropout', fPct(L.dropout));
-  document.getElementById('lk-unit').innerHTML = lock('Annual churn', fPct(L.churn)) + lock('Merchant CAC (plan)', fmtMoney(L.cac)) + lock('Gross margin', fPct(L.gm)) + lock('Target ARR', fmtMoney(D.targetARR));
+  document.getElementById('lk-unit').innerHTML = lock('Annual churn', fPct(L.churn)) + lock('Merchant CAC (plan)', fmtMoney(L.cac)) + lock('Gross margin', fPct(L.gm)) + lock('Target ARRR', fmtMoney(D.targetARR));
   document.getElementById('lk-fixed').innerHTML = lock('2025 platform revenue', fmtMoney(sum(D.prior2025))) + lock('Seasonality shape', '2025 monthly mix') + lock('Signing schedule', '1%→14% ramp over 12&nbsp;mo') + lock('Influencers / client-equivalent', fNum(L.influPerClient)) + lock('Ads / influencer / month', L.adsPerInflu);
   const adjSum = sum(D.adjustments);
   document.getElementById('adj-callout').innerHTML = adjSum < 0
@@ -1427,7 +1427,7 @@ function renderModel(){
     : '<b>Shortfall check:</b> no revenue adjustment entered in the sheet.';
   const U = D.unit;
   const outs = [
-    { l:'Year-end ARR', v:fMshort(D.yeARR), n:(yeGap>=0?'▲ ':'▼ ') + fK(Math.abs(yeGap)) + ' vs target', ok:yeGap>=0 },
+    { l:'Year-end ARRR', v:fMshort(D.yeARR), n:(yeGap>=0?'▲ ':'▼ ') + fK(Math.abs(yeGap)) + ' vs target', ok:yeGap>=0 },
     { l:'FY plan revenue', v:fK(D.totalPlanRevFY), n:'existing ' + fK(D.existingPlanRevFY) + ' + new ' + fK(D.newClientRevPlanFY) },
     { l:'LTV (new clients)', v:fK(U.ltv), n:'ARPA × (1−dropout) ÷ churn' },
     { l:'LTV : CAC', v: U.ltvcac != null ? U.ltvcac.toFixed(1)+'x' : '—', n: U.ltvcac>=3 ? 'above the 3x rule of thumb' : 'below the 3x rule of thumb', ok:U.ltvcac>=3 },
@@ -1461,15 +1461,15 @@ function renderPlanner(){
   const maxDev = Math.max(...D.totalPlanRev.map((v,m)=> v==null ? 0 : Math.abs(R_ref.planRev[m]-v)));
   const yeDev = Math.abs(R_ref.yeARR - D.yeARR);
   state.calibration = { maxDev, yeDev };
-  document.getElementById('calib-note').innerHTML = 'Engine check: at the sheet\'s own assumptions this engine reproduces the sheet\'s monthly plan to within ' + fmtMoney(maxDev) + ' and year-end ARR to within ' + fmtMoney(yeDev) + ' (seasonality source: ' + D.seasonalitySource + ').';
+  document.getElementById('calib-note').innerHTML = 'Engine check: at the sheet\'s own assumptions this engine reproduces the sheet\'s monthly plan to within ' + fmtMoney(maxDev) + ' and year-end ARRR to within ' + fmtMoney(yeDev) + ' (seasonality source: ' + D.seasonalitySource + ').';
   const R = engine(L); state.result = R;
   const yeGap = R.yeARR - L.targetARR;
   document.getElementById('live-heading').innerHTML =
-    'At <span class="v">' + fPct(L.growth) + '</span> existing-book growth, <span class="v">' + fNum(L.newClients) + '</span> new clients at <span class="v">' + fK(L.arpa) + '</span> ARPA with <span class="v">' + fPct(L.dropout) + '</span> early dropout → year-end ARR <span class="v num">' + fMshort(R.yeARR) + '</span> against a <span class="v num">' + fK(L.targetARR) + '</span> target — ' +
+    'At <span class="v">' + fPct(L.growth) + '</span> existing-book growth, <span class="v">' + fNum(L.newClients) + '</span> new clients at <span class="v">' + fK(L.arpa) + '</span> ARPA with <span class="v">' + fPct(L.dropout) + '</span> early dropout → year-end ARRR <span class="v num">' + fMshort(R.yeARR) + '</span> against a <span class="v num">' + fK(L.targetARR) + '</span> target — ' +
     (yeGap>=0 ? '<span class="delta-good" data-v="'+yeGap+'" data-goodpos="true">on target, ▲ ' + fK(yeGap) + ' of headroom</span>' : '<span class="delta-bad" data-v="'+yeGap+'" data-goodpos="true">▼ short by ' + fK(Math.abs(yeGap)) + '</span>') + '.';
   const outs = [
-    { l:'Year-end ARR', v:fMshort(R.yeARR), n:(yeGap>=0?'▲ ':'▼ ') + fK(Math.abs(yeGap)) + ' vs target', ok:yeGap>=0 },
-    { l:'If signings stop now', v:fMshort(R.arrStop[11]), n:'year-end ARR with zero new signings' },
+    { l:'Year-end ARRR', v:fMshort(R.yeARR), n:(yeGap>=0?'▲ ':'▼ ') + fK(Math.abs(yeGap)) + ' vs target', ok:yeGap>=0 },
+    { l:'If signings stop now', v:fMshort(R.arrStop[11]), n:'year-end ARRR with zero new signings' },
     { l:'FY plan revenue', v:fK(R.fyPlanRevenue), n:'existing ' + fK(sum(R.existingPlan)) + ' + new ' + fK(sum(R.newRevPlan)) },
     { l:'LTV : CAC', v:R.ltvcac.toFixed(1)+'x', n:'LTV ' + fK(R.ltv), ok:R.ltvcac>=3 },
     { l:'Payback', v:f1(R.payback)+' mo', n:'months of gross profit to repay CAC', ok:R.payback<=12 },
@@ -1477,21 +1477,21 @@ function renderPlanner(){
   ];
   document.getElementById('planner-outputs').innerHTML = outs.map(o => '<div class="locked" style="border-style:solid"><span>'+o.l+'<br><span class="muted" style="font-size:10.5px">'+o.n+'</span></span><b class="num ' + (o.ok===true?'delta-good':(o.ok===false?'delta-bad':'')) + '" data-static="1">'+o.v+'</b></div>').join('');
   mkChart('ch-plan-arr', { type:'line', data:{ labels:M, datasets:[
-    { label:'Actual ARR', data: R.arr.map((v,m)=> m<=li ? v : null), borderColor:C.dark, backgroundColor:C.dark, borderWidth:2.4, pointRadius:2.5, tension:.3 },
+    { label:'Actual ARRR', data: R.arr.map((v,m)=> m<=li ? v : null), borderColor:C.dark, backgroundColor:C.dark, borderWidth:2.4, pointRadius:2.5, tension:.3 },
     { label:'Projected (levers)', data: R.arr.map((v,m)=> m>=li ? v : null), borderColor:C.accent, backgroundColor:C.accent, borderWidth:2.4, pointRadius:2.5, tension:.3 },
     { label:'If signings stop', data: R.arrStop.map((v,m)=> m>=li ? v : null), borderColor:C.grey, borderWidth:1.6, pointRadius:0, borderDash:[5,4], tension:.3 },
-    { label:'Target ARR', data: M.map(()=>L.targetARR), borderColor:C.warn, borderWidth:1.2, pointRadius:0, borderDash:[2,3] }
+    { label:'Target ARRR', data: M.map(()=>L.targetARR), borderColor:C.warn, borderWidth:1.2, pointRadius:0, borderDash:[2,3] }
   ]}, options:{ ...lineOpts(), scales:{ x:xScale, y:yMoney({ beginAtZero:false, min: floorMillion(R.arr.concat(R.arrStop)) }) } }});
   const scen = SCENARIOS.map(s => { const set = typeof s.set === 'function' ? s.set(D.defaults) : s.set; const lv = Object.assign({}, D.defaults, { targetARR: L.targetARR }, set); return { s, lv, r: engine(lv) }; });
   const hits = scen.filter(x => x.r.yeARR >= L.targetARR).length;
   const banner = document.getElementById('scen-banner');
   banner.className = 'scen-banner ' + (hits >= 1 ? 'ok' : 'warn');
-  banner.textContent = hits + ' of ' + scen.length + ' preset scenarios reach the ' + fK(L.targetARR) + ' year-end ARR target.';
+  banner.textContent = hits + ' of ' + scen.length + ' preset scenarios reach the ' + fK(L.targetARR) + ' year-end ARRR target.';
   document.getElementById('scen-cards').innerHTML = scen.map((x,i) => {
     const hit = x.r.yeARR >= L.targetARR;
     return '<div class="scen-card' + (hit?' hit':'') + '"><h3>' + x.s.name + '</h3><span class="chip ' + (hit?'chip-good':'chip-bad') + '">' + (hit?'hits ':'misses ') + fK(L.targetARR) + '</span>' +
       '<div class="assum">' + x.s.desc + '<br><span class="muted">' + fPct(x.lv.growth) + ' growth · ' + fNum(x.lv.newClients) + ' clients · ' + fPct(x.lv.dropout) + ' dropout</span></div>' +
-      '<div class="scen-out"><span>Year-end ARR</span><b class="num">' + fMshort(x.r.yeARR) + '</b></div>' +
+      '<div class="scen-out"><span>Year-end ARRR</span><b class="num">' + fMshort(x.r.yeARR) + '</b></div>' +
       '<div class="scen-out"><span>Gap to target</span>' + deltaSpan(x.r.yeARR - L.targetARR, {fmt:fK}) + '</div>' +
       '<div class="scen-out"><span>FY plan revenue</span><b class="num">' + fK(x.r.fyPlanRevenue) + '</b></div>' +
       '<button class="apply-btn" data-scen="' + i + '">Apply to levers</button></div>';
@@ -1615,7 +1615,7 @@ function renderMethod(){
       <li><b>Existing book:</b> each month of 2025 actual revenue grown by the existing-client growth assumption (currently ${fPct(D.defaults.growth)}). Full-year 2025 was ${fmtMoney(sum(D.prior2025))}.</li>
       <li><b>New clients:</b> the full-year signing count (${fNum(D.defaults.newClients)}) spread on a fixed ramp (1% in January rising to 14% in Nov/Dec). Revenue per client = plan ARPA shaped by that month's seasonality weight.</li>
       <li><b>Early dropout:</b> cohorts in their first three months are discounted by ${fPct(D.defaults.dropout)}; from month four they pay full seasonal ARPA.</li>
-      <li><b>ARR:</b> de-seasonalised monthly revenue, averaged over a rolling three months. Latest month ARR ${fMshort(D.latestARR)} is the ${D.months[D.meta.latestClosedIdx-2]}–${D.months[D.meta.latestClosedIdx]} average run-rate.</li>
+      <li><b>ARRR:</b> de-seasonalised monthly revenue, averaged over a rolling three months. Latest month ARRR ${fMshort(D.latestARR)} is the ${D.months[D.meta.latestClosedIdx-2]}–${D.months[D.meta.latestClosedIdx]} average run-rate.</li>
       <li><b>Unit economics:</b> LTV = ARPA × (1 − dropout) ÷ churn · Payback = CAC ÷ (ARPA × GM ÷ 12) · Customer-equivalent = ${fK(D.defaults.arpa)} of annual revenue.</li>
     </ul>
     <h2>ROAS ladder — the rules, applied literally</h2>
