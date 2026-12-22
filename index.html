@@ -405,17 +405,18 @@ function buildData(ck, ca, tc){
     signedTarget: ck.months('Target New clients signed (count)'),
     actualNewClients: ck.months('Actual New clients signed'),
     signedTargetFY: ck.fy('Target New clients signed (count)'),
-    // returning clients
-    returningClients: ck.months('Active returning clients (from 2025)'),
-    roasActiveCum: ck.months('Active ROAS clients (cumulative)'),
+    // active-client composition (model's current taxonomy: Commission vs HeyMoon.ai brands; the two sum to Total active)
+    commissionBrands: ck.months('Active Commission brands (dashboard definition)'),
+    heymoonBrands: ck.months('Active HeyMoon.ai brands (dashboard definition)'),
     totalActive: ck.months('Total active clients'),
+    returningPct: ck.months('Returning clients %', pct),
     // existing revenue share
     existingShareTarget: ck.months('Existing client revenue % - target', pct),
     existingShareActual: ck.months('Existing client revenue % - actual', pct),
     // top-client concentration (from cockpit section — % rows)
-    // influencers
-    influActive: ck.months('Active influencers each month'),
-    influNew: ck.months('New active influencers each month'),
+    // creators (formerly "influencers" in the model)
+    influActive: ck.months('Active creators each month'),
+    influNew: ck.months('New active creators each month'),
     ads: ck.months('Number of ads'),
     // CAC
     cac: {   // fy = the sheet's own full-year cells (headline follows the sheet)
@@ -999,7 +1000,7 @@ function buildPages(){
         <div class="card-sub">The plan expects new ROAS clients to carry a rising share. Existing-book share as recorded in the sheet.</div>
         <div class="chart-box" style="height:250px"><canvas id="ch-mix"></canvas></div></div>
       <div class="card span-6"><h2>Client counts</h2>
-        <div class="card-sub">Returning clients (from 2025) plus cumulative active ROAS clients — from the sheet.</div>
+        <div class="card-sub">Active clients by type — Commission brands plus HeyMoon.ai brands — from the model sheet.</div>
         <div class="table-wrap" id="tbl-counts"></div></div>
       <div class="card span-12"><h2>Detail</h2><div class="table-wrap" id="tbl-targets"></div></div>
     </div>
@@ -1266,10 +1267,11 @@ function renderModel(){
     { label:'Existing share — plan', data: D.existingShareTarget, borderColor:C.accent, borderWidth:1.8, pointRadius:0, tension:.3 }
   ]}, options:{ ...lineOpts(v=>fPct(v,1)), scales:{ x:xScale, y:{ min:Math.max(0, Math.floor((Math.min(...mixAll)-0.05)*10)/10), max:Math.max(...mixAll)+0.03, grid:{color:C.grid}, border:{display:false}, ticks:{color:C.muted, callback:v=>fPct(v)} } } }});
 
-  let tc2 = '<table><tr><th class="txt">Month</th><th>Returning (2025)</th><th>Active ROAS (cum.)</th><th>Total active</th><th>Returning %</th></tr>';
+  let tc2 = '<table><tr><th class="txt">Month</th><th>Commission brands</th><th>HeyMoon.ai brands</th><th>Total active</th><th>Returning %</th></tr>';
   for (let m=0; m<=li; m++){
-    const ret = D.returningClients[m], roas = D.roasActiveCum[m], tot = D.totalActive[m] != null ? D.totalActive[m] : (ret||0)+(roas||0);
-    tc2 += '<tr><td class="txt">'+M[m]+'</td><td class="num">'+fNum(ret)+'</td><td class="num">'+fNum(roas)+'</td><td class="num">'+fNum(tot)+'</td><td class="num">'+((tot && ret!=null)?fPct(ret/tot):'—')+'</td></tr>';
+    const comm = D.commissionBrands[m], hm = D.heymoonBrands[m], tot = D.totalActive[m] != null ? D.totalActive[m] : (comm||0)+(hm||0);
+    const retPct = D.returningPct[m];
+    tc2 += '<tr><td class="txt">'+M[m]+'</td><td class="num">'+fNum(comm)+'</td><td class="num">'+fNum(hm)+'</td><td class="num">'+fNum(tot)+'</td><td class="num">'+(retPct!=null?fPct(retPct):'—')+'</td></tr>';
   }
   document.getElementById('tbl-counts').innerHTML = tc2 + '</table>';
 
