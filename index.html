@@ -276,9 +276,9 @@ tr.recon-row td{color:var(--text-3); font-style:italic; border-top:1px dashed va
 "use strict";
 
 const SOURCES = {
-  cockpit:  "https://docs.google.com/spreadsheets/d/e/2PACX-1vTujtpMU-nFDgWbHpJ3JX4Fv5HmQpKlioUQClOMXaaWhFiDyFQMSJdcyHLDCLnYO6Cw_t8qPpiShhSn/pub?gid=1971085519&single=true&output=csv",
-  topClients: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTujtpMU-nFDgWbHpJ3JX4Fv5HmQpKlioUQClOMXaaWhFiDyFQMSJdcyHLDCLnYO6Cw_t8qPpiShhSn/pub?gid=264907211&single=true&output=csv",
-  calc:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTujtpMU-nFDgWbHpJ3JX4Fv5HmQpKlioUQClOMXaaWhFiDyFQMSJdcyHLDCLnYO6Cw_t8qPpiShhSn/pub?gid=78154279&single=true&output=csv"
+  cockpit:  "https://docs.google.com/spreadsheets/d/e/2PACX-1vTujtpMU-nFDgWbHpJ3JX4Fv5HmQpKlioUQClOMXaaWhFiDyFQMSJdcyHLDCLnYO6Cw_t8qPpiShhSn/pub?gid=1996400782&single=true&output=csv",
+  topClients: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTujtpMU-nFDgWbHpJ3JX4Fv5HmQpKlioUQClOMXaaWhFiDyFQMSJdcyHLDCLnYO6Cw_t8qPpiShhSn/pub?gid=77740953&single=true&output=csv",
+  calc:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTujtpMU-nFDgWbHpJ3JX4Fv5HmQpKlioUQClOMXaaWhFiDyFQMSJdcyHLDCLnYO6Cw_t8qPpiShhSn/pub?gid=598339829&single=true&output=csv"
 };
 
 /* ---------- CSV parse (handles quoted fields with commas) ---------- */
@@ -320,7 +320,8 @@ function pct(s){ const v = num(s); return v === null ? null : v / 100; }  // "20
 
 /* ---------- row lookup by first-cell label (case/space-insensitive) ---------- */
 function makeSheet(rows){
-  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  // tolerate the model sheet's "ARRR" typo (ARR mis-keyed with extra R's) so ARR rows still match
+  const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/ar{3,}/g, 'arr');
   return {
     rows,
     // find the first row whose col-0 label matches
@@ -331,7 +332,7 @@ function makeSheet(rows){
     // 12 monthly cells (cols D..O = indices 3..14) for a labelled row
     months(label, cast = num){
       const r = this.find(label);
-      if (!r) return null;
+      if (!r) return Array(12).fill(null);   // row absent (e.g. a model row that was removed) -> null-safe, no crash downstream
       const out = [];
       for (let i = 3; i <= 14; i++) out.push(i < r.length ? cast(r[i]) : null);
       return out;
@@ -1268,7 +1269,7 @@ function renderModel(){
   let tc2 = '<table><tr><th class="txt">Month</th><th>Returning (2025)</th><th>Active ROAS (cum.)</th><th>Total active</th><th>Returning %</th></tr>';
   for (let m=0; m<=li; m++){
     const ret = D.returningClients[m], roas = D.roasActiveCum[m], tot = D.totalActive[m] != null ? D.totalActive[m] : (ret||0)+(roas||0);
-    tc2 += '<tr><td class="txt">'+M[m]+'</td><td class="num">'+fNum(ret)+'</td><td class="num">'+fNum(roas)+'</td><td class="num">'+fNum(tot)+'</td><td class="num">'+(tot?fPct(ret/tot):'—')+'</td></tr>';
+    tc2 += '<tr><td class="txt">'+M[m]+'</td><td class="num">'+fNum(ret)+'</td><td class="num">'+fNum(roas)+'</td><td class="num">'+fNum(tot)+'</td><td class="num">'+((tot && ret!=null)?fPct(ret/tot):'—')+'</td></tr>';
   }
   document.getElementById('tbl-counts').innerHTML = tc2 + '</table>';
 
